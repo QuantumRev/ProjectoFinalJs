@@ -88,5 +88,5 @@ El clic en el corazón de una tarjeta no abre la modal: el listener comprueba si
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el buscador (eventos `input` y `submit`) |
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |
