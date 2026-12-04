@@ -1,0 +1,206 @@
+const URL_API = "https://api.tvmaze.com/shows?page=0";
+const CLAVE = "notflix-favoritas";
+
+// ===== Estado: los datos viven aquí, no en el HTML =====
+let series = [];
+let favoritas = JSON.parse(localStorage.getItem(CLAVE)) ?? [];
+let generoActivo = "";
+let ordenActivo = "nombre";
+
+// ===== Elementos: app.js se usa en las dos páginas =====
+const listaFavoritas = document.querySelector("#lista-favoritas");
+const esPaginaFavoritos = listaFavoritas !== null;
+const lista = listaFavoritas ?? document.querySelector("#lista-series");
+
+// ===== Datos de la API =====
+// Decisión: async/await con try/catch, porque se lee de arriba abajo y junta los errores
+// en un solo sitio (y no .then(), porque encadenado me cuesta más seguirlo)
+const cargarSeries = async () => {
+  const cargando = document.querySelector("#cargando");
+  const error = document.querySelector("#error");
+  cargando.classList.remove("d-none"); // muestra el spinner
+  error.classList.add("d-none");
+
+  try {
+    const respuesta = await fetch(URL_API);
+    // fetch no falla con un 404 o un 500, por eso se comprueba ok
+    if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
+    series = await respuesta.json(); // convierte la respuesta en un array de objetos
+    pintarSeries();
+  } catch (e) {
+    error.classList.remove("d-none"); // el usuario se entera
+  } finally {
+    cargando.classList.add("d-none"); // se oculta vaya bien o mal
+  }
+};
+
+// ===== Filtrar y ordenar =====
+// Decisión: filter, porque devuelve un array nuevo y no modifica los datos de la API
+const filtrarPorGenero = (listado) =>
+  generoActivo === "" ? listado : listado.filter(({ genres }) => genres.includes(generoActivo));
+
+// Decisión: un objeto con funciones comparadoras, guardo cada tipo de orden en una
+// propiedad y luego lo uso en ordenarSeries según el ordenActivo
+const comparadores = {
+  nombre: (a, b) => a.name.localeCompare(b.name),
+  nombreDesc: (a, b) => b.name.localeCompare(a.name),
+  puntuacion: (a, b) => (b.rating.average ?? 0) - (a.rating.average ?? 0),
+  estreno: (a, b) => (b.premiered ?? "").localeCompare(a.premiered ?? ""),
+};
+
+// Decisión: sort sobre una copia hecha con spread, porque sort modifica el array
+function ordenarSeries(listado) {
+  return [...listado].sort(comparadores[ordenActivo]);
+}
+
+// ===== Favoritos =====
+// Decisión: some, porque solo necesito un true o false
+const esFavorita = (id) => favoritas.some((serie) => serie.id === id);
+
+// Decisión: spread y filter, porque crean un array nuevo (y no push/splice, que modifican)
+// Decisión: localStorage con JSON, porque se conserva al recargar y solo guarda texto
+// (y no sessionStorage, porque se borra al cerrar la pestaña)
+const alternarFavorita = (nueva) => {
+  favoritas = esFavorita(nueva.id)
+    ? favoritas.filter((serie) => serie.id !== nueva.id)
+    : [...favoritas, nueva];
+  localStorage.setItem(CLAVE, JSON.stringify(favoritas));
+};
+
+// Decisión: find, porque solo quiero la primera serie con ese id (y no filter, que da un array)
+// En favoritos.html "series" está vacío, por eso se unen los dos arrays con spread
+const buscarSerie = (id) => [...series, ...favoritas].find((serie) => serie.id === id);
+
+// ===== Pintar =====
+// Decisión: template literals, porque puedo escribir el HTML en varias líneas y meter
+// los datos con ${} (y no concatenar con +, porque se vuelve ilegible)
+// Decisión: desestructuro la serie en el parámetro, para usar name en vez de serie.name
+// Decisión: map, porque devuelve un array nuevo con el HTML de cada elemento
+// (y no forEach, porque no devuelve nada)
+const crearTarjeta = ({ id, name, genres, rating, image, premiered }) => `
+    <div class="col">
+      <article class="card tarjeta-serie h-100" data-id="${id}" tabindex="0">
+        <div class="position-relative">
+          <img class="poster card-img-top" src="${image?.medium ?? ""}" alt="${name}">
+          <span class="badge puntuacion position-absolute top-0 start-0 m-2">
+            <i class="bi bi-star-fill"></i> ${rating.average ?? "–"}
+          </span>
+          <button class="btn btn-favorito rounded-circle position-absolute top-0 end-0 m-2"
+            type="button" aria-label="Marcar como favorita">
+            <i class="bi bi-heart"></i>
+          </button>
+        </div>
+        <div class="card-body">
+          <h2 class="card-title h4">${name}</h2>
+          <p class="text-secondary small mb-2">
+            <i class="bi bi-calendar-event me-1"></i>Estreno: ${premiered ?? "Sin fecha"}
+          </p>
+          ${genres.map((genero) => `<span class="badge text-bg-secondary me-1">${genero}</span>`).join("")}
+        </div>
+      </article>
+    </div>
+  `;
+
+// Decisión: classList.toggle, porque pone o quita una clase según sea true o false
+// (y no className, porque borraría las demás clases)
+const marcarFavoritas = () => {
+  lista.querySelectorAll(".tarjeta-serie").forEach((tarjeta) => {
+    const activa = esFavorita(Number(tarjeta.dataset.id));
+    const boton = tarjeta.querySelector(".btn-favorito");
+    boton.classList.toggle("es-favorita", activa);
+    boton.setAttribute("aria-label", activa ? "Quitar de favoritas" : "Marcar como favorita");
+    boton.querySelector("i").classList.toggle("bi-heart-fill", activa);
+    boton.querySelector("i").classList.toggle("bi-heart", !activa);
+  });
+};
+
+// Decisión: una sola función vuelve a pintar todo a partir del estado cada vez que cambia
+// (y no retocar tarjeta por tarjeta, porque es fácil que pantalla y datos no coincidan)
+function pintarSeries() {
+  const listado = esPaginaFavoritos ? favoritas : ordenarSeries(filtrarPorGenero(series));
+  lista.innerHTML = listado.map(crearTarjeta).join("");
+  marcarFavoritas(); // las tarjetas son nuevas: hay que marcar los corazones
+
+  if (esPaginaFavoritos) {
+    document.querySelector("#total-favoritas").textContent = favoritas.length;
+    document.querySelector("#sin-favoritas").classList.toggle("d-none", favoritas.length > 0);
+  }
+}
+
+// ===== Ventana modal =====
+let serieAbierta = null; // la serie que se está viendo en la modal
+
+const marcarBotonModal = () => {
+  const activa = esFavorita(serieAbierta.id);
+  document.querySelector("#modal-texto").textContent = activa ? "Quitar de favoritos" : "Añadir a favoritos";
+  document.querySelector("#modal-icono").classList.toggle("bi-heart-fill", activa);
+  document.querySelector("#modal-icono").classList.toggle("bi-heart", !activa);
+};
+
+const abrirModal = (id) => {
+  serieAbierta = buscarSerie(id);
+  const { name, image, rating, premiered, language, summary } = serieAbierta;
+
+  document.querySelector("#modal-titulo").textContent = name;
+  document.querySelector("#modal-imagen").src = image?.medium ?? "";
+  document.querySelector("#modal-imagen").alt = name;
+  document.querySelector("#modal-puntuacion").textContent = rating.average ?? "–";
+  document.querySelector("#modal-info").textContent = `Estreno: ${premiered ?? "Sin fecha"} · Idioma: ${language}`;
+  // innerHTML, porque la API envía el resumen con etiquetas HTML
+  document.querySelector("#modal-resumen").innerHTML = summary ?? "Sin resumen";
+  marcarBotonModal();
+
+  bootstrap.Modal.getOrCreateInstance("#modal-detalle").show();
+};
+
+document.querySelector("#modal-favorito").addEventListener("click", () => {
+  alternarFavorita(serieAbierta);
+  marcarBotonModal();
+  pintarSeries(); // actualiza las tarjetas de detrás
+});
+
+// ===== Eventos =====
+// Decisión: delegación en la lista, porque las tarjetas se crean de nuevo al repintar
+lista.addEventListener("click", (e) => {
+  const tarjeta = e.target.closest(".tarjeta-serie");
+  if (tarjeta === null) return;
+  const id = Number(tarjeta.dataset.id); // dataset devuelve texto
+
+  if (e.target.closest(".btn-favorito")) {
+    e.stopPropagation(); // el clic no sigue subiendo
+    alternarFavorita(buscarSerie(id));
+    pintarSeries();
+    return; // así el corazón no abre la modal
+  }
+
+  abrirModal(id);
+});
+
+// Decisión: keydown, para abrir la tarjeta con Enter usando solo el teclado
+// (y no keypress, porque está obsoleto)
+lista.addEventListener("keydown", (e) => {
+  // solo si el foco está en la tarjeta, no en su botón de favorito
+  if (e.key === "Enter" && e.target.classList.contains("tarjeta-serie")) {
+    abrirModal(Number(e.target.dataset.id));
+  }
+});
+
+const generos = document.querySelector("#filtro-genero");
+
+// Decisión: un solo listener para todos los botones de género, para no hacer 10+ listeners
+generos?.addEventListener("click", (e) => {
+  const boton = e.target.closest("button");
+  if (boton === null) return;
+  generoActivo = boton.dataset.genero;
+  generos.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn === boton));
+  pintarSeries();
+});
+
+// Decisión: change, porque se dispara al elegir otra opción del desplegable
+document.querySelector("#orden")?.addEventListener("change", (e) => {
+  ordenActivo = e.target.value;
+  pintarSeries();
+});
+
+// ===== Arranque: favoritos no necesita la API, los datos están en localStorage =====
+esPaginaFavoritos ? pintarSeries() : cargarSeries();

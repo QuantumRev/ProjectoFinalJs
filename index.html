@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo | NotFlix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Barra de navegación (igual en las dos páginas) -->
+  <nav class="navbar navbar-expand-md barra sticky-top">
+    <div class="container">
+      <a class="navbar-brand fs-2" href="index.html">
+        <i class="bi bi-tv texto-acento me-2"></i>NotFlix
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+        aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html">Catálogo</a></li>
+          <li class="nav-item"><a class="nav-link" href="favoritos.html">Favoritos</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <header class="mb-4">
+      <h1 class="display-4 mb-0">¿Qué vemos <span class="texto-acento">hoy</span>?</h1>
+      <p class="text-secondary">Busca, filtra y guarda tus series favoritas.</p>
+    </header>
+
+    <!-- Controles: buscar, filtrar y ordenar -->
+    <form class="row g-3 mb-4" id="controles">
+      <div class="col-12 col-md-8">
+        <label class="form-label" for="buscador">Buscar por nombre</label>
+        <input class="form-control rounded-pill" type="search" id="buscador" placeholder="Ej: Dome">
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label" for="orden">Ordenar por</label>
+        <select class="form-select rounded-pill" id="orden">
+          <option value="nombre">Nombre (A-Z)</option>
+          <option value="nombreDesc">Nombre (Z-A)</option>
+          <option value="puntuacion">Puntuación</option>
+          <option value="estreno">Estreno</option>
+        </select>
+      </div>
+    </form>
+
+    <!-- Filtro por género: un botón por categoría. El activo lleva la clase "active" -->
+    <div class="d-flex flex-wrap gap-2 mb-4" id="filtro-genero" role="group" aria-label="Filtrar por género">
+      <button type="button" class="btn btn-genero rounded-pill active" data-genero="">Todos</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Action">Action</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Adventure">Adventure</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Anime">Anime</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Children">Children</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Comedy">Comedy</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Crime">Crime</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Drama">Drama</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Espionage">Espionage</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Family">Family</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Fantasy">Fantasy</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="History">History</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Horror">Horror</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Legal">Legal</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Medical">Medical</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Music">Music</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Mystery">Mystery</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Romance">Romance</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Science-Fiction">Science-Fiction</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Sports">Sports</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Supernatural">Supernatural</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Thriller">Thriller</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="War">War</button>
+      <button type="button" class="btn btn-genero rounded-pill" data-genero="Western">Western</button>
+    </div>
+
+    <!-- Indicador de carga (quitar d-none para mostrarlo) -->
+    <div class="text-center py-5 d-none" id="cargando">
+      <div class="spinner-border" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <p class="mt-2 text-secondary">Cargando series...</p>
+    </div>
+
+    <!-- Mensaje de error (quitar d-none para mostrarlo) -->
+    <div class="alert alert-danger d-none" role="alert" id="error">
+      <i class="bi bi-exclamation-triangle me-2"></i>No se pudieron cargar las series. Inténtalo de nuevo.
+    </div>
+
+    <!-- Aquí JavaScript genera las tarjetas -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="lista-series"></div>
+  </main>
+
+  <!-- Ventana modal de detalle -->
+  <div class="modal fade" id="modal-detalle" tabindex="-1" aria-labelledby="modal-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-titulo">Nombre de la serie</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-sm-4">
+              <img class="poster rounded w-100" id="modal-imagen" src="" alt="">
+            </div>
+            <div class="col-12 col-sm-8">
+              <p><span class="badge puntuacion"><i class="bi bi-star-fill"></i> <span id="modal-puntuacion"></span></span></p>
+              <p class="text-secondary" id="modal-info"></p>
+              <div id="modal-resumen"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-acento" id="modal-favorito">
+            <i class="bi bi-heart me-1" id="modal-icono"></i><span id="modal-texto"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

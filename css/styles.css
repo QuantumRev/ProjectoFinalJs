@@ -1,0 +1,113 @@
+/* ===== 1. Paleta y tipografía: todos los colores se cambian AQUÍ ===== */
+/* Decisión: variables CSS, porque cambio un color una vez y se aplica en toda la web
+   (y no repetir el código del color en cada regla, porque tendría que buscarlos todos) */
+:root {
+  --color-fondo: #141414;
+  --color-superficie: #1f1f1f;
+  --color-borde: #333333;
+  --color-texto: #ffffff;
+  --color-texto-suave: #b3b3b3;
+  --color-acento: #e50914;
+  --color-sobre-acento: #ffffff; /* texto que va encima del rojo */
+  --color-favorito: #ff4d55;
+
+  --fuente-titulos: "Bebas Neue", sans-serif;
+  --fuente-texto: "DM Sans", sans-serif;
+}
+
+/* ===== 2. Conectar la paleta con las variables de Bootstrap ===== */
+[data-bs-theme="dark"] {
+  --bs-body-bg: var(--color-fondo);
+  --bs-body-color: var(--color-texto);
+  --bs-secondary-color: var(--color-texto-suave);
+  --bs-border-color: var(--color-borde);
+  --bs-body-font-family: var(--fuente-texto);
+}
+
+.card {
+  --bs-card-bg: var(--color-superficie);
+  --bs-card-border-color: var(--color-borde);
+}
+
+.modal {
+  --bs-modal-bg: var(--color-superficie);
+}
+
+.btn-acento {
+  --bs-btn-color: var(--color-sobre-acento);
+  --bs-btn-bg: var(--color-acento);
+  --bs-btn-border-color: var(--color-acento);
+  --bs-btn-hover-color: var(--color-fondo);
+  --bs-btn-hover-bg: var(--color-texto);
+  --bs-btn-hover-border-color: var(--color-texto);
+  --bs-btn-active-color: var(--color-sobre-acento);
+  --bs-btn-active-bg: var(--color-acento);
+  --bs-btn-active-border-color: var(--color-acento);
+}
+
+/* ===== 3. Detalles propios ===== */
+h1, h2, .navbar-brand, .titulo {
+  font-family: var(--fuente-titulos);
+  letter-spacing: 0.04em;
+}
+
+.barra {
+  background-color: var(--color-superficie);
+  border-bottom: 3px solid var(--color-acento);
+}
+
+.barra .nav-link.active,
+.texto-acento {
+  color: var(--color-acento);
+}
+
+.tarjeta-serie {
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.tarjeta-serie:hover,
+.tarjeta-serie:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--color-acento);
+}
+
+/* Misma proporción que las imágenes de TVMaze (210 x 295) */
+.poster {
+  aspect-ratio: 210 / 295;
+  object-fit: cover;
+  background-color: var(--color-borde);
+}
+
+.puntuacion {
+  background-color: var(--color-acento);
+  color: var(--color-sobre-acento);
+}
+
+.btn-favorito {
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+}
+
+.btn-favorito:hover,
+.btn-favorito.es-favorita {
+  color: var(--color-favorito);
+  border-color: var(--color-favorito);
+}
+
+.btn-genero {
+  --bs-btn-color: var(--color-texto);
+  --bs-btn-bg: var(--color-superficie);
+  --bs-btn-border-color: var(--color-borde);
+  --bs-btn-hover-color: var(--color-acento);
+  --bs-btn-hover-bg: var(--color-superficie);
+  --bs-btn-hover-border-color: var(--color-acento);
+  --bs-btn-active-color: var(--color-sobre-acento);
+  --bs-btn-active-bg: var(--color-acento);
+  --bs-btn-active-border-color: var(--color-acento);
+}
+
+.spinner-border {
+  color: var(--color-acento);
+}
