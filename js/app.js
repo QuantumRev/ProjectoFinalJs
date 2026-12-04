@@ -23,6 +23,7 @@ const preferencias = { ...PREFERENCIAS_INICIALES, ...leerGuardado(CLAVE_PREFEREN
 
 // ===== Estado: los datos viven aquí, no en el HTML =====
 let series = [];
+let recomendadas = []; // las 5 elegidas al azar en recomendaciones.html
 let favoritas = leerGuardado(CLAVE, []);
 let generoActivo = preferencias.genero;
 let ordenActivo = preferencias.orden;
@@ -52,7 +53,8 @@ const cargarSeries = async () => {
   const cargando = document.querySelector("#cargando");
   const error = document.querySelector("#error");
   cargando.classList.remove("d-none"); // muestra el spinner
-  error.classList.add("d-none");
+  // ?. porque recomendaciones.html no tiene mensaje de error
+  error?.classList.add("d-none");
 
   try {
     const respuesta = await fetch(URL_API);
@@ -60,9 +62,12 @@ const cargarSeries = async () => {
     if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
     series = await respuesta.json(); // convierte la respuesta en un array de objetos
     pintarGeneros(); // los géneros solo se conocen cuando llegan las series
+    // las recomendaciones se eligen una sola vez al cargar: si se eligieran en cada
+    // pintarSeries, al marcar un corazón cambiarían todas las tarjetas
+    if (esPaginaRecomendaciones) recomendadas = obtenerRecomendaciones();
     pintarSeries();
   } catch (e) {
-    error.classList.remove("d-none"); // el usuario se entera
+    error?.classList.remove("d-none"); // el usuario se entera
   } finally {
     cargando.classList.add("d-none"); // se oculta vaya bien o mal
   }
@@ -124,22 +129,18 @@ const contarGenerosFavoritos = () =>
       return cuenta;
     }, {});
 
-// Cada serie suma puntos por cada género que comparte con mis favoritas: si me gustan
-// 3 series de Drama, una serie de Drama suma 3 puntos.
-// Decisión: map con spread para añadir los puntos, porque crea objetos nuevos y no
-// modifica las series de la API. slice(0, 5) se queda con las 5 primeras sin tocar el array
-// (y no splice, porque splice modifica el array original)
+// Decisión: 5 series al azar entre las que comparten algún género con mis favoritas, para
+// que cada visita muestre recomendaciones distintas (y no siempre las mismas 5)
 const obtenerRecomendaciones = () => {
-  const cuenta = contarGenerosFavoritos();
+  const generosFavoritos = favoritas.flatMap(({ genres }) => genres);
   return series
-    .filter(({ id }) => !esFavorita(id)) // no recomiendo lo que ya está en favoritas
-    .map((serie) => ({
-      ...serie,
-      puntos: serie.genres.reduce((total, genero) => total + (cuenta[genero] ?? 0), 0),
-    }))
-    .filter(({ puntos }) => puntos > 0) // sin ningún género en común, no se recomienda
-    // más puntos primero; si empatan, la de mejor puntuación
-    .sort((a, b) => b.puntos - a.puntos || (b.rating.average ?? 0) - (a.rating.average ?? 0))
+    // no es favorita y tiene al menos un género (some) que está en mis favoritas (includes)
+    .filter(({ id, genres }) => !esFavorita(id) && genres.some((genero) => generosFavoritos.includes(genero)))
+    // Decisión: sort con Math.random() - 0.5 para desordenar, porque es lo más corto: cada
+    // comparación da al azar un número positivo o negativo (y no un bucle que intercambie
+    // posiciones, que es más largo). sort modifica, pero el array es el nuevo que sale de filter
+    .sort(() => Math.random() - 0.5)
+    // Decisión: slice para quedarme con 5 sin tocar el array (y no splice, que lo modifica)
     .slice(0, 5);
 };
 
@@ -220,7 +221,7 @@ const marcarFavoritas = () => {
 // Qué series se ven depende de la página
 const obtenerListado = () => {
   if (esPaginaFavoritos) return favoritas;
-  if (esPaginaRecomendaciones) return obtenerRecomendaciones();
+  if (esPaginaRecomendaciones) return recomendadas;
   return ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)));
 };
 
@@ -237,8 +238,6 @@ function pintarSeries() {
   if (esPaginaRecomendaciones) {
     const hayFavoritas = favoritas.length > 0;
     document.querySelector("#sin-favoritas").classList.toggle("d-none", hayFavoritas);
-    // hay favoritas, pero ninguna serie comparte géneros con ellas
-    document.querySelector("#sin-recomendaciones").classList.toggle("d-none", !hayFavoritas || listado.length > 0);
     document.querySelector("#generos-favoritos").textContent = hayFavoritas
       ? `Porque te gustan: ${resumirGenerosFavoritos()}`
       : "";

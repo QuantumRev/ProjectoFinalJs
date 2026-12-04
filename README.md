@@ -96,16 +96,16 @@ El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs
 
 ## Reto personal: recomendaciones
 
-La página `recomendaciones.html` muestra 5 series parecidas a las favoritas. Carga las series de la API y les da puntos según los géneros que comparten con las favoritas:
+La página `recomendaciones.html` muestra 5 series al azar parecidas a las favoritas. Cada vez que se abre salen otras distintas.
 
-1. **Contar géneros:** `contarGenerosFavoritos` junta los géneros de las favoritas con `flatMap` y con `reduce` cuenta cuántas veces aparece cada uno: `{ Drama: 3, Thriller: 2, Crime: 1 }`.
-2. **Dar puntos:** `obtenerRecomendaciones` quita las series que ya son favoritas (`filter`) y a cada una le suma los puntos de sus géneros (`map` + `reduce`). Una serie de Drama y Crime suma 3 + 1 = 4.
-3. **Elegir:** descarta las que no tienen ningún género en común, ordena por puntos (si empatan, por puntuación) y se queda con las 5 primeras con `slice(0, 5)`.
-4. **Explicar:** arriba se muestran los 3 géneros que más se repiten en las favoritas ("Porque te gustan: Drama, Thriller, Crime").
+1. **Géneros favoritos:** `obtenerRecomendaciones` junta los géneros de las favoritas con `flatMap`.
+2. **Candidatas:** con `filter` se queda con las series que no son favoritas y que tienen al menos un género (`some`) que está en esa lista (`includes`).
+3. **Al azar:** desordena las candidatas con `sort(() => Math.random() - 0.5)` y se queda con 5 con `slice(0, 5)`. `sort` ordena el array nuevo que devuelve `filter`, así que las series de la API no se modifican.
+4. **Explicar:** arriba se muestran los 3 géneros que más se repiten en las favoritas ("Porque te gustan: Drama, Thriller, Crime"). `contarGenerosFavoritos` los cuenta con `reduce`: `{ Drama: 3, Thriller: 2, Crime: 1 }`.
 
-Los puntos se añaden con `map` y spread, que crean objetos nuevos, así que las series de la API no se modifican.
+Las 5 se eligen una sola vez, al cargar la página, y se guardan en el array `recomendadas`. Así, si marcas una como favorita, las tarjetas no cambian de golpe: solo se rellena su corazón.
 
-Si no hay favoritas, la página lo dice y enlaza al catálogo. Si marcas una recomendación como favorita, desaparece de la lista y su hueco lo ocupa la siguiente, porque las favoritas no se recomiendan.
+Si no hay favoritas, la página lo dice y enlaza al catálogo.
 
 ## Métodos de array usados
 
@@ -113,13 +113,13 @@ Si no hay favoritas, la página lo dice y enlaza al catálogo. Si marcas una rec
 |---|---|---|
 | `map` | Convertir cada serie en su tarjeta, cada género en su etiqueta y cada género en su botón de filtro | Inmutable |
 | `flatMap` | Juntar en un solo array los géneros de todas las series (botones de filtro) y los de las favoritas (recomendaciones) | Inmutable |
-| `reduce` | Contar cuántas veces aparece cada género en las favoritas y sumar los puntos de cada serie recomendada | Inmutable |
-| `slice` | Quedarse con las 5 mejores recomendaciones y con los 3 géneros favoritos más repetidos | Inmutable |
+| `reduce` | Contar cuántas veces aparece cada género en las favoritas | Inmutable |
+| `slice` | Quedarse con 5 recomendaciones y con los 3 géneros favoritos más repetidos | Inmutable |
 | `join` | Unir esos textos en uno solo | Inmutable |
-| `filter` | Obtener las series del género seleccionado, las que coinciden con la búsqueda y quitar una serie de favoritas | Inmutable |
-| `includes` | Comprobar si una serie tiene el género seleccionado (en el buscador se usa el `includes` de texto, no el de array) | Inmutable |
-| `sort` | Ordenar por nombre, puntuación o estreno, sobre una copia hecha con spread, y ordenar alfabéticamente los géneros (sobre el array nuevo que sale del `Set`) | **Mutable** |
-| `some` | Saber si una serie ya es favorita | Inmutable |
+| `filter` | Obtener las series del género seleccionado, las que coinciden con la búsqueda, las candidatas a recomendación y quitar una serie de favoritas | Inmutable |
+| `includes` | Comprobar si una serie tiene el género seleccionado o si un género está entre los favoritos (en el buscador se usa el `includes` de texto, no el de array) | Inmutable |
+| `sort` | Ordenar por nombre, puntuación o estreno, sobre una copia hecha con spread; ordenar alfabéticamente los géneros; y desordenar al azar las recomendaciones (siempre sobre arrays nuevos) | **Mutable** |
+| `some` | Saber si una serie ya es favorita y si una serie comparte algún género con las favoritas | Inmutable |
 | `find` | Buscar por su `id` la serie pulsada, para la modal y los favoritos | Inmutable |
 | `forEach` (de `NodeList`, no de array) | Marcar los corazones de las favoritas y el botón de género activo | Inmutable: no modifica la lista por sí mismo |
 
@@ -137,5 +137,5 @@ Si no hay favoritas, la página lo dice y enlaza al catálogo. Si marcas una rec
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON. También me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos |
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON. También me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos. Le pregunté cómo hacer que las series de recomendaciones salieran al azar cada vez |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |
