@@ -1,12 +1,41 @@
 const URL_API = "https://api.tvmaze.com/shows?page=0";
 const CLAVE = "notflix-favoritas";
+const CLAVE_PREFERENCIAS = "notflix-preferencias";
+
+// ===== Leer lo guardado en localStorage =====
+// Decisión: una función con try/catch para leer cualquier JSON guardado, porque si el texto
+// está roto JSON.parse lanza un error y la app no arrancaría (y no JSON.parse suelto,
+// porque no se protege de eso). La uso para las favoritas y para las preferencias.
+const leerGuardado = (clave, valorPorDefecto) => {
+  try {
+    return JSON.parse(localStorage.getItem(clave)) ?? valorPorDefecto;
+  } catch {
+    return valorPorDefecto;
+  }
+};
+
+// Decisión: las preferencias en su propia clave, separadas de las favoritas, porque son
+// ajustes de la app y no series (y no en la misma clave, porque mezclaría datos distintos)
+// Decisión: spread de los valores por defecto primero y luego los guardados, para que si
+// falta alguna preferencia (por ejemplo la primera vez) se use la de por defecto
+const PREFERENCIAS_INICIALES = { modoOscuro: true, genero: "", orden: "nombre" };
+const preferencias = { ...PREFERENCIAS_INICIALES, ...leerGuardado(CLAVE_PREFERENCIAS, {}) };
 
 // ===== Estado: los datos viven aquí, no en el HTML =====
 let series = [];
-let favoritas = JSON.parse(localStorage.getItem(CLAVE)) ?? [];
-let generoActivo = "";
-let ordenActivo = "nombre";
+let favoritas = leerGuardado(CLAVE, []);
+let generoActivo = preferencias.genero;
+let ordenActivo = preferencias.orden;
+let modoOscuro = preferencias.modoOscuro;
 let textoBusqueda = "";
+
+// Decisión: guardar un objeto creado a partir del estado, porque así el JSON siempre
+// coincide con lo que se ve en pantalla (las propiedades abreviadas, { modoOscuro },
+// equivalen a { modoOscuro: modoOscuro })
+const guardarPreferencias = () => {
+  const nuevas = { modoOscuro, genero: generoActivo, orden: ordenActivo };
+  localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(nuevas));
+};
 
 // ===== Elementos: app.js se usa en las dos páginas =====
 const listaFavoritas = document.querySelector("#lista-favoritas");
@@ -194,20 +223,52 @@ lista.addEventListener("keydown", (e) => {
 });
 
 const generos = document.querySelector("#filtro-genero");
+const selectorOrden = document.querySelector("#orden");
+
+// Pone los controles como dice el estado: sirve al cambiar de género y al abrir la página
+// con las preferencias guardadas
+const marcarControles = () => {
+  generos?.querySelectorAll("button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.genero === generoActivo);
+  });
+  if (selectorOrden) selectorOrden.value = ordenActivo;
+};
 
 // Decisión: un solo listener para todos los botones de género, para no hacer 10+ listeners
 generos?.addEventListener("click", (e) => {
   const boton = e.target.closest("button");
   if (boton === null) return;
   generoActivo = boton.dataset.genero;
-  generos.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn === boton));
+  guardarPreferencias();
+  marcarControles();
   pintarSeries();
 });
 
 // Decisión: change, porque se dispara al elegir otra opción del desplegable
-document.querySelector("#orden")?.addEventListener("change", (e) => {
+selectorOrden?.addEventListener("change", (e) => {
   ordenActivo = e.target.value;
+  guardarPreferencias();
   pintarSeries();
+});
+
+// ===== Modo oscuro / claro =====
+// Decisión: cambiar data-bs-theme en <html>, porque Bootstrap y mis variables de color ya
+// dependen de ese atributo (y no añadir una clase a cada elemento, porque habría que
+// tocarlos todos uno por uno)
+const botonTema = document.querySelector("#btn-tema");
+
+const aplicarTema = () => {
+  document.documentElement.dataset.bsTheme = modoOscuro ? "dark" : "light";
+  const icono = botonTema.querySelector("i");
+  icono.classList.toggle("bi-sun-fill", modoOscuro); // en oscuro se ofrece pasar a claro
+  icono.classList.toggle("bi-moon-stars-fill", !modoOscuro);
+  botonTema.setAttribute("aria-label", modoOscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+};
+
+botonTema.addEventListener("click", () => {
+  modoOscuro = !modoOscuro;
+  guardarPreferencias();
+  aplicarTema();
 });
 
 // Decisión: input, porque se dispara con cada letra y la lista se filtra mientras escribes
@@ -223,5 +284,8 @@ document.querySelector("#controles")?.addEventListener("submit", (e) => {
   e.preventDefault();
 });
 
-// ===== Arranque: favoritos no necesita la API, los datos están en localStorage =====
+// ===== Arranque =====
+aplicarTema(); // las preferencias guardadas se aplican antes de pintar
+marcarControles();
+// favoritos no necesita la API, los datos están en localStorage
 esPaginaFavoritos ? pintarSeries() : cargarSeries();

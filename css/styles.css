@@ -11,12 +11,29 @@
   --color-sobre-acento: #ffffff; /* texto que va encima del rojo */
   --color-favorito: #ff4d55;
 
+  /* La barra es negra en los dos modos: estas variables no se cambian en el modo claro */
+  --color-barra: #141414;
+  --color-barra-texto: #ffffff;
+  --color-barra-borde: #333333;
+
   --fuente-titulos: "Bebas Neue", sans-serif;
   --fuente-texto: "DM Sans", sans-serif;
 }
 
+/* Modo claro: blanco y rojo. Los fondos son blancos con un toque rosado y el texto es
+   rojo vino muy oscuro en vez de negro, para que se lea bien sin perder el tono rojo */
+[data-bs-theme="light"] {
+  --color-fondo: #ffffff;
+  --color-superficie: #fff5f5;
+  --color-borde: #f3c4c6;
+  --color-texto: #5c0a0e;
+  --color-texto-suave: #8a4a4d;
+  --color-favorito: #e50914;
+}
+
 /* ===== 2. Conectar la paleta con las variables de Bootstrap ===== */
-[data-bs-theme="dark"] {
+/* Sirve para los dos modos: las variables --color-* ya cambian según el tema */
+[data-bs-theme] {
   --bs-body-bg: var(--color-fondo);
   --bs-body-color: var(--color-texto);
   --bs-secondary-color: var(--color-texto-suave);
@@ -52,8 +69,16 @@ h1, h2, .navbar-brand, .titulo {
 }
 
 .barra {
-  background-color: var(--color-superficie);
+  background-color: var(--color-barra);
   border-bottom: 3px solid var(--color-acento);
+  /* Variables de la navbar de Bootstrap: texto claro sobre fondo negro en los dos modos */
+  --bs-navbar-color: var(--color-barra-texto);
+  --bs-navbar-hover-color: var(--color-acento);
+  --bs-navbar-brand-color: var(--color-barra-texto);
+  --bs-navbar-brand-hover-color: var(--color-barra-texto);
+  --bs-navbar-toggler-border-color: var(--color-barra-borde);
+  /* Icono de menú blanco (en modo claro Bootstrap lo pondría oscuro y no se vería) */
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
 }
 
 .barra .nav-link.active,
@@ -94,6 +119,16 @@ h1, h2, .navbar-brand, .titulo {
 .btn-favorito.es-favorita {
   color: var(--color-favorito);
   border-color: var(--color-favorito);
+}
+
+/* Está dentro de la barra negra, por eso usa los colores de la barra */
+.btn-tema {
+  --bs-btn-color: var(--color-barra-texto);
+  --bs-btn-border-color: var(--color-barra-borde);
+  --bs-btn-hover-color: var(--color-acento);
+  --bs-btn-hover-border-color: var(--color-acento);
+  --bs-btn-active-color: var(--color-acento);
+  --bs-btn-active-border-color: var(--color-acento);
 }
 
 .btn-genero {

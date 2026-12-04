@@ -53,13 +53,37 @@ ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)))
 
 | Evento | Dónde | Para qué |
 |---|---|---|
-| `click` | Lista de tarjetas (delegación), botones de género y botón de la modal | Abrir la modal, marcar favoritas y elegir género |
+| `click` | Lista de tarjetas (delegación), botones de género, botón de la modal y botón de tema | Abrir la modal, marcar favoritas, elegir género y cambiar entre modo oscuro y claro |
 | `keydown` (teclado) | Lista de tarjetas | Abrir la modal con Enter cuando la tarjeta tiene el foco |
 | `change` | Desplegable `#orden` | Cambiar el orden de las series |
 | `input` | Buscador `#buscador` | Filtrar por nombre mientras se escribe |
 | `submit` | Formulario `#controles` | Evitar con `preventDefault()` que Enter recargue la página |
 
 El clic en el corazón de una tarjeta no abre la modal: el listener comprueba si el clic vino de `.btn-favorito` y sale con `return` antes de llamar a `abrirModal`.
+
+## Reto personal: preferencias guardadas
+
+La aplicación recuerda, al recargar o al volver otro día:
+
+- si está en **modo oscuro o claro** (botón ☀️/🌙 de la barra, en las dos páginas);
+- el **último género** elegido;
+- la **última ordenación** elegida.
+
+Se guardan en `localStorage` como un JSON aparte del de favoritas, con la clave `notflix-preferencias`:
+
+```json
+{ "modoOscuro": false, "genero": "Drama", "orden": "puntuacion" }
+```
+
+Cómo funciona:
+
+1. **Leer:** `leerGuardado` hace `JSON.parse` dentro de un `try/catch`. Si no hay nada guardado o el texto está roto, devuelve el valor por defecto, así que la app funciona igual la primera vez. Las favoritas se leen con la misma función.
+2. **Completar:** `{ ...PREFERENCIAS_INICIALES, ...guardadas }`: si falta alguna preferencia, se usa la de por defecto.
+3. **Estado:** los valores pasan a `modoOscuro`, `generoActivo` y `ordenActivo`.
+4. **Guardar:** cada vez que cambia el tema, el género o el orden, `guardarPreferencias` crea el objeto a partir del estado y lo guarda con `JSON.stringify`.
+5. **Aplicar al abrir:** `aplicarTema` cambia el atributo `data-bs-theme` de `<html>` y `marcarControles` marca el botón de género y la opción del desplegable que estaban guardados.
+
+El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs-theme="light"]`, justo debajo de `:root`. Solo cambia fondo, superficie, borde y texto; el rojo de acento es el mismo en los dos modos.
 
 ## Métodos de array usados
 
