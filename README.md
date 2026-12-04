@@ -12,6 +12,7 @@ Abre `index.html` en el navegador (o con Live Server). Hace falta internet para 
 |---|---|
 | `index.html` | Catálogo y ventana modal de detalle |
 | `favoritos.html` | Series favoritas y total guardado |
+| `recomendaciones.html` | 5 series recomendadas según los géneros de las favoritas |
 | `css/styles.css` | Paleta, tipografías y estilos propios |
 | `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos, preferencias y pintado de las tarjetas y los botones de género |
 
@@ -93,12 +94,27 @@ Cómo funciona:
 
 El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs-theme="light"]`, justo debajo de `:root`. Solo cambia fondo, superficie, borde y texto; el rojo de acento es el mismo en los dos modos.
 
+## Reto personal: recomendaciones
+
+La página `recomendaciones.html` muestra 5 series parecidas a las favoritas. Carga las series de la API y les da puntos según los géneros que comparten con las favoritas:
+
+1. **Contar géneros:** `contarGenerosFavoritos` junta los géneros de las favoritas con `flatMap` y con `reduce` cuenta cuántas veces aparece cada uno: `{ Drama: 3, Thriller: 2, Crime: 1 }`.
+2. **Dar puntos:** `obtenerRecomendaciones` quita las series que ya son favoritas (`filter`) y a cada una le suma los puntos de sus géneros (`map` + `reduce`). Una serie de Drama y Crime suma 3 + 1 = 4.
+3. **Elegir:** descarta las que no tienen ningún género en común, ordena por puntos (si empatan, por puntuación) y se queda con las 5 primeras con `slice(0, 5)`.
+4. **Explicar:** arriba se muestran los 3 géneros que más se repiten en las favoritas ("Porque te gustan: Drama, Thriller, Crime").
+
+Los puntos se añaden con `map` y spread, que crean objetos nuevos, así que las series de la API no se modifican.
+
+Si no hay favoritas, la página lo dice y enlaza al catálogo. Si marcas una recomendación como favorita, desaparece de la lista y su hueco lo ocupa la siguiente, porque las favoritas no se recomiendan.
+
 ## Métodos de array usados
 
 | Método | Para qué lo usé | ¿Mutable o inmutable? |
 |---|---|---|
 | `map` | Convertir cada serie en su tarjeta, cada género en su etiqueta y cada género en su botón de filtro | Inmutable |
-| `flatMap` | Juntar en un solo array los géneros de todas las series, para crear los botones de filtro | Inmutable |
+| `flatMap` | Juntar en un solo array los géneros de todas las series (botones de filtro) y los de las favoritas (recomendaciones) | Inmutable |
+| `reduce` | Contar cuántas veces aparece cada género en las favoritas y sumar los puntos de cada serie recomendada | Inmutable |
+| `slice` | Quedarse con las 5 mejores recomendaciones y con los 3 géneros favoritos más repetidos | Inmutable |
 | `join` | Unir esos textos en uno solo | Inmutable |
 | `filter` | Obtener las series del género seleccionado, las que coinciden con la búsqueda y quitar una serie de favoritas | Inmutable |
 | `includes` | Comprobar si una serie tiene el género seleccionado (en el buscador se usa el `includes` de texto, no el de array) | Inmutable |

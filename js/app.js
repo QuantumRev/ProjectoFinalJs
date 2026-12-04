@@ -37,10 +37,13 @@ const guardarPreferencias = () => {
   localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(nuevas));
 };
 
-// ===== Elementos: app.js se usa en las dos páginas =====
+// ===== Elementos: app.js se usa en las tres páginas =====
+// Cada página tiene su propia lista, así se sabe en cuál estamos
 const listaFavoritas = document.querySelector("#lista-favoritas");
+const listaRecomendaciones = document.querySelector("#lista-recomendaciones");
 const esPaginaFavoritos = listaFavoritas !== null;
-const lista = listaFavoritas ?? document.querySelector("#lista-series");
+const esPaginaRecomendaciones = listaRecomendaciones !== null;
+const lista = listaFavoritas ?? listaRecomendaciones ?? document.querySelector("#lista-series");
 
 // ===== Datos de la API =====
 // Decisión: async/await con try/catch, porque se lee de arriba abajo y junta los errores
@@ -109,6 +112,47 @@ const alternarFavorita = (nueva) => {
 // En favoritos.html "series" está vacío, por eso se unen los dos arrays con spread
 const buscarSerie = (id) => [...series, ...favoritas].find((serie) => serie.id === id);
 
+// ===== Recomendaciones =====
+// Decisión: reduce, porque convierte un array (todos los géneros de mis favoritas) en un
+// solo valor: un objeto que cuenta cuántas veces aparece cada género, por ejemplo
+// { Drama: 3, Thriller: 2 } (y no forEach, porque necesitaría una variable de fuera)
+const contarGenerosFavoritos = () =>
+  favoritas
+    .flatMap(({ genres }) => genres)
+    .reduce((cuenta, genero) => {
+      cuenta[genero] = (cuenta[genero] ?? 0) + 1;
+      return cuenta;
+    }, {});
+
+// Cada serie suma puntos por cada género que comparte con mis favoritas: si me gustan
+// 3 series de Drama, una serie de Drama suma 3 puntos.
+// Decisión: map con spread para añadir los puntos, porque crea objetos nuevos y no
+// modifica las series de la API. slice(0, 5) se queda con las 5 primeras sin tocar el array
+// (y no splice, porque splice modifica el array original)
+const obtenerRecomendaciones = () => {
+  const cuenta = contarGenerosFavoritos();
+  return series
+    .filter(({ id }) => !esFavorita(id)) // no recomiendo lo que ya está en favoritas
+    .map((serie) => ({
+      ...serie,
+      puntos: serie.genres.reduce((total, genero) => total + (cuenta[genero] ?? 0), 0),
+    }))
+    .filter(({ puntos }) => puntos > 0) // sin ningún género en común, no se recomienda
+    // más puntos primero; si empatan, la de mejor puntuación
+    .sort((a, b) => b.puntos - a.puntos || (b.rating.average ?? 0) - (a.rating.average ?? 0))
+    .slice(0, 5);
+};
+
+// Texto con los 3 géneros que más se repiten en mis favoritas.
+// Object.entries convierte el objeto { Drama: 3 } en un array [["Drama", 3]] para poder
+// ordenarlo; en el sort desestructuro cada par para quedarme solo con el número
+const resumirGenerosFavoritos = () =>
+  Object.entries(contarGenerosFavoritos())
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 3)
+    .map(([genero]) => genero)
+    .join(", ");
+
 // ===== Pintar =====
 // Decisión: template literals, porque puedo escribir el HTML en varias líneas y meter
 // los datos con ${} (y no concatenar con +, porque se vuelve ilegible)
@@ -150,6 +194,7 @@ const obtenerGeneros = () => [...new Set(series.flatMap(({ genres }) => genres))
 // Mismo sistema que las tarjetas: map + template literal + join. "" es el botón "Todos".
 // La clase active sale del estado, así el género guardado en preferencias ya aparece marcado
 const pintarGeneros = () => {
+  if (generos === null) return; // solo el catálogo tiene botones de género
   const botones = ["", ...obtenerGeneros()].map((genero) => `
     <button type="button" class="btn btn-genero rounded-pill ${genero === generoActivo ? "active" : ""}"
       data-genero="${genero}">${genero === "" ? "Todos" : genero}</button>
@@ -172,14 +217,31 @@ const marcarFavoritas = () => {
 
 // Decisión: una sola función vuelve a pintar todo a partir del estado cada vez que cambia
 // (y no retocar tarjeta por tarjeta, porque es fácil que pantalla y datos no coincidan)
+// Qué series se ven depende de la página
+const obtenerListado = () => {
+  if (esPaginaFavoritos) return favoritas;
+  if (esPaginaRecomendaciones) return obtenerRecomendaciones();
+  return ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)));
+};
+
 function pintarSeries() {
-  const listado = esPaginaFavoritos ? favoritas : ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)));
+  const listado = obtenerListado();
   lista.innerHTML = listado.map(crearTarjeta).join("");
   marcarFavoritas(); // las tarjetas son nuevas: hay que marcar los corazones
 
   if (esPaginaFavoritos) {
     document.querySelector("#total-favoritas").textContent = favoritas.length;
     document.querySelector("#sin-favoritas").classList.toggle("d-none", favoritas.length > 0);
+  }
+
+  if (esPaginaRecomendaciones) {
+    const hayFavoritas = favoritas.length > 0;
+    document.querySelector("#sin-favoritas").classList.toggle("d-none", hayFavoritas);
+    // hay favoritas, pero ninguna serie comparte géneros con ellas
+    document.querySelector("#sin-recomendaciones").classList.toggle("d-none", !hayFavoritas || listado.length > 0);
+    document.querySelector("#generos-favoritos").textContent = hayFavoritas
+      ? `Porque te gustan: ${resumirGenerosFavoritos()}`
+      : "";
   }
 }
 
@@ -308,5 +370,6 @@ document.querySelector("#controles")?.addEventListener("submit", (e) => {
 // ===== Arranque =====
 aplicarTema(); // las preferencias guardadas se aplican antes de pintar
 marcarControles();
-// favoritos no necesita la API, los datos están en localStorage
+// favoritos no necesita la API, los datos están en localStorage.
+// El catálogo y las recomendaciones sí: recomiendo entre las series de la API
 esPaginaFavoritos ? pintarSeries() : cargarSeries();
