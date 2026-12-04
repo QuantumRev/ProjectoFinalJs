@@ -13,7 +13,7 @@ Abre `index.html` en el navegador (o con Live Server). Hace falta internet para 
 | `index.html` | Catálogo y ventana modal de detalle |
 | `favoritos.html` | Series favoritas y total guardado |
 | `css/styles.css` | Paleta, tipografías y estilos propios |
-| `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos y pintado de las tarjetas |
+| `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos, preferencias y pintado de las tarjetas y los botones de género |
 
 ## Cómo se conecta la API
 
@@ -44,6 +44,14 @@ Para probar el mensaje de error, cambia `URL_API` por una dirección que no exis
 ```js
 ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)))
 ```
+
+Los botones de género no están escritos en el HTML: cuando llegan las series, `pintarGeneros` los genera a partir de los datos. `obtenerGeneros` junta los géneros de todas las series con `flatMap`, quita los repetidos con `Set` y los ordena con `sort`:
+
+```js
+[...new Set(series.flatMap(({ genres }) => genres))].sort()
+```
+
+El listener del filtro está en el contenedor `#filtro-genero` (delegación), por eso funciona aunque los botones se creen después de cargar la página.
 
 1. **Género:** `filtrarPorGenero` deja solo las series cuyo array `genres` incluye el género activo.
 2. **Nombre:** `filtrarPorNombre` deja las series cuyo nombre, en minúsculas, contiene el texto del buscador. Así "dome" encuentra "Under the Dome".
@@ -89,11 +97,12 @@ El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs
 
 | Método | Para qué lo usé | ¿Mutable o inmutable? |
 |---|---|---|
-| `map` | Convertir cada serie en su tarjeta y cada género en su etiqueta | Inmutable |
+| `map` | Convertir cada serie en su tarjeta, cada género en su etiqueta y cada género en su botón de filtro | Inmutable |
+| `flatMap` | Juntar en un solo array los géneros de todas las series, para crear los botones de filtro | Inmutable |
 | `join` | Unir esos textos en uno solo | Inmutable |
 | `filter` | Obtener las series del género seleccionado, las que coinciden con la búsqueda y quitar una serie de favoritas | Inmutable |
 | `includes` | Comprobar si una serie tiene el género seleccionado (en el buscador se usa el `includes` de texto, no el de array) | Inmutable |
-| `sort` | Ordenar por nombre, puntuación o estreno, sobre una copia hecha con spread | **Mutable** |
+| `sort` | Ordenar por nombre, puntuación o estreno, sobre una copia hecha con spread, y ordenar alfabéticamente los géneros (sobre el array nuevo que sale del `Set`) | **Mutable** |
 | `some` | Saber si una serie ya es favorita | Inmutable |
 | `find` | Buscar por su `id` la serie pulsada, para la modal y los favoritos | Inmutable |
 | `forEach` (de `NodeList`, no de array) | Marcar los corazones de las favoritas y el botón de género activo | Inmutable: no modifica la lista por sí mismo |
@@ -112,5 +121,5 @@ El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON |
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON. También me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |

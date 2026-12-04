@@ -56,6 +56,7 @@ const cargarSeries = async () => {
     // fetch no falla con un 404 o un 500, por eso se comprueba ok
     if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
     series = await respuesta.json(); // convierte la respuesta en un array de objetos
+    pintarGeneros(); // los géneros solo se conocen cuando llegan las series
     pintarSeries();
   } catch (e) {
     error.classList.remove("d-none"); // el usuario se entera
@@ -137,6 +138,24 @@ const crearTarjeta = ({ id, name, genres, rating, image, premiered }) => `
       </article>
     </div>
   `;
+
+// ===== Géneros: se sacan de las series, no están escritos en el HTML =====
+// Decisión: flatMap, porque cada serie tiene un array de géneros y necesito todos en un
+// solo array (y no map, que daría un array de arrays)
+// Decisión: Set, porque elimina los repetidos solo (y no filter + indexOf, que es más largo).
+// El spread lo vuelve a convertir en array y sort lo ordena: sort modifica, pero ese array
+// es nuevo, así que los datos de la API no se tocan
+const obtenerGeneros = () => [...new Set(series.flatMap(({ genres }) => genres))].sort();
+
+// Mismo sistema que las tarjetas: map + template literal + join. "" es el botón "Todos".
+// La clase active sale del estado, así el género guardado en preferencias ya aparece marcado
+const pintarGeneros = () => {
+  const botones = ["", ...obtenerGeneros()].map((genero) => `
+    <button type="button" class="btn btn-genero rounded-pill ${genero === generoActivo ? "active" : ""}"
+      data-genero="${genero}">${genero === "" ? "Todos" : genero}</button>
+  `);
+  generos.innerHTML = botones.join("");
+};
 
 // Decisión: classList.toggle, porque pone o quita una clase según sea true o false
 // (y no className, porque borraría las demás clases)
@@ -234,7 +253,9 @@ const marcarControles = () => {
   if (selectorOrden) selectorOrden.value = ordenActivo;
 };
 
-// Decisión: un solo listener para todos los botones de género, para no hacer 10+ listeners
+// Decisión: un solo listener en el contenedor (delegación), para no hacer 20+ listeners y
+// porque los botones se crean después, cuando llega la API: un listener puesto en cada
+// botón al cargar la página no los encontraría
 generos?.addEventListener("click", (e) => {
   const boton = e.target.closest("button");
   if (boton === null) return;
