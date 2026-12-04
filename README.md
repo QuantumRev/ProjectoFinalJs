@@ -1,10 +1,6 @@
 # NotFlix
 
-Aplicación web para explorar series, buscarlas, filtrarlas, ordenarlas y guardar favoritas. Los datos vienen de la [API de TVMaze](https://api.tvmaze.com/shows?page=0).
-
-## Cómo abrirlo
-
-Abre `index.html` en el navegador (o con Live Server). Hace falta internet para cargar Bootstrap y las fuentes.
+Aplicación web para explorar series, buscarlas, filtrarlas, ordenarlas, guardar favoritas y recibir recomendaciones según tus gustos. Tiene modo oscuro y claro, y recuerda tus preferencias. Los datos vienen de la [API de TVMaze](https://api.tvmaze.com/shows?page=0).
 
 ## Estructura
 
@@ -13,12 +9,14 @@ Abre `index.html` en el navegador (o con Live Server). Hace falta internet para 
 | `index.html` | Catálogo y ventana modal de detalle |
 | `favoritos.html` | Series favoritas y total guardado |
 | `recomendaciones.html` | 5 series recomendadas según los géneros de las favoritas |
-| `css/styles.css` | Paleta, tipografías y estilos propios |
-| `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos, preferencias y pintado de las tarjetas y los botones de género |
+| `css/styles.css` | Paleta de los dos modos, tipografías y estilos propios |
+| `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos, recomendaciones, preferencias y modo oscuro/claro. Lo usan las tres páginas |
+
+Las tres páginas comparten la misma barra de navegación, la misma ventana modal y el mismo `js/app.js`. El script sabe en qué página está mirando qué lista existe: `#lista-series`, `#lista-favoritas` o `#lista-recomendaciones`.
 
 ## Cómo se conecta la API
 
-El código está en `js/app.js`, enlazado al final del `<body>` de `index.html`, después de Bootstrap.
+El código está en `js/app.js`, enlazado al final del `<body>` de cada página, después de Bootstrap.
 
 1. **Estado y elementos:** la URL va en `URL_API`, los datos en el array `series`, y con `querySelector` se guardan la lista, el indicador de carga y el mensaje de error.
 2. **Petición:** `cargarSeries` es una función `async`. Muestra el indicador de carga y hace `fetch` con `await`.
@@ -70,11 +68,19 @@ El listener del filtro está en el contenedor `#filtro-genero` (delegación), po
 
 El clic en el corazón de una tarjeta no abre la modal: el listener comprueba si el clic vino de `.btn-favorito` y sale con `return` antes de llamar a `abrirModal`.
 
+## Favoritos y ventana modal
+
+- **Marcar:** el corazón de cada tarjeta y el botón de la modal llaman a `alternarFavorita`. Si la serie ya es favorita (`some`), la quita con `filter`; si no, la añade con spread. En ambos casos se crea un array nuevo, sin `push` ni `splice`.
+- **Guardar:** después de cada cambio, las favoritas se guardan en `localStorage` con `JSON.stringify`, en la clave `notflix-favoritas`. Al abrir cualquier página se recuperan con `leerGuardado`.
+- **Pintar:** `marcarFavoritas` rellena los corazones con `classList.toggle` según el estado.
+- **Modal:** `abrirModal` busca la serie por su `id` con `find` y rellena el título, la imagen, la puntuación, la información y el resumen. Funciona igual en las tres páginas.
+- **Página de favoritos:** no necesita la API; pinta directamente las series guardadas, muestra el total y un mensaje si todavía no hay ninguna.
+
 ## Reto personal: preferencias guardadas
 
 La aplicación recuerda, al recargar o al volver otro día:
 
-- si está en **modo oscuro o claro** (botón ☀️/🌙 de la barra, en las dos páginas);
+- si está en **modo oscuro o claro** (botón ☀️/🌙 de la barra, en las tres páginas);
 - el **último género** elegido;
 - la **última ordenación** elegida.
 
@@ -92,7 +98,7 @@ Cómo funciona:
 4. **Guardar:** cada vez que cambia el tema, el género o el orden, `guardarPreferencias` crea el objeto a partir del estado y lo guarda con `JSON.stringify`.
 5. **Aplicar al abrir:** `aplicarTema` cambia el atributo `data-bs-theme` de `<html>` y `marcarControles` marca el botón de género y la opción del desplegable que estaban guardados.
 
-El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs-theme="light"]`, justo debajo de `:root`. Solo cambia fondo, superficie, borde y texto; el rojo de acento es el mismo en los dos modos.
+El modo claro tiene su propia paleta en `css/styles.css`, en el bloque `[data-bs-theme="light"]`, justo debajo de `:root`. Cambia fondo, superficie, borde, texto y el color del corazón de favorita; el rojo de acento es el mismo en los dos modos. La barra de navegación usa sus propias variables (`--color-barra`, `--color-barra-texto` y `--color-barra-borde`), que el modo claro no cambia, por eso es negra en los dos modos.
 
 ## Reto personal: recomendaciones
 
@@ -100,7 +106,17 @@ La página `recomendaciones.html` muestra 5 series al azar parecidas a las favor
 
 1. **Géneros favoritos:** `obtenerRecomendaciones` junta los géneros de las favoritas con `flatMap`.
 2. **Candidatas:** con `filter` se queda con las series que no son favoritas y que tienen al menos un género (`some`) que está en esa lista (`includes`).
-3. **Al azar:** desordena las candidatas con `sort(() => Math.random() - 0.5)` y se queda con 5 con `slice(0, 5)`. `sort` ordena el array nuevo que devuelve `filter`, así que las series de la API no se modifican.
+3. **Al azar:** desordena las candidatas con `sort` y `Math.random()`, y se queda con 5 con `slice(0, 5)`:
+
+   ```js
+   .sort(() => Math.random() - 0.5)
+   .slice(0, 5);
+   ```
+
+   - `Math.random()` devuelve un número al azar entre 0 y 1, por ejemplo `0.83` o `0.12`.
+   - Al restarle `0.5` el resultado queda entre `-0.5` y `0.5`, así que sale al azar **positivo o negativo**.
+   - `sort` usa ese número para decidir el orden de cada pareja de series: si es negativo pone la primera delante y si es positivo la segunda. Como el signo es aleatorio en cada comparación, el array queda desordenado y cada visita da 5 series distintas.
+   - `sort` ordena el array nuevo que devuelve `filter`, así que las series de la API no se modifican.
 4. **Explicar:** arriba se muestran los 3 géneros que más se repiten en las favoritas ("Porque te gustan: Drama, Thriller, Crime"). `contarGenerosFavoritos` los cuenta con `reduce`: `{ Drama: 3, Thriller: 2, Crime: 1 }`.
 
 Las 5 se eligen una sola vez, al cargar la página, y se guardan en el array `recomendadas`. Así, si marcas una como favorita, las tarjetas no cambian de golpe: solo se rellena su corazón.
@@ -127,9 +143,11 @@ Si no hay favoritas, la página lo dice y enlaza al catálogo.
 
 > Diseño inicial hecho con IA
 
-- **Paleta:** inspirada en Netflix: fondo casi negro, para que destaquen las portadas, y rojo como color de acento, con texto blanco encima. Todos los colores se cambian desde `:root` en `css/styles.css`.
+- **Paleta:** inspirada en Netflix: fondo casi negro, para que destaquen las portadas, y rojo como color de acento, con texto blanco encima. Todos los colores se cambian desde la sección 1 de `css/styles.css`: `:root` para el modo oscuro y `[data-bs-theme="light"]` para el claro.
+- **Modo claro:** blanco y rojo en lugar de negro y rojo. Los fondos son blancos con un toque rosado, y el texto es rojo vino muy oscuro (`#5c0a0e`) en lugar de negro, para mantener el tono rojo sin perder legibilidad.
+- **Barra de navegación:** negra en los dos modos, con la línea roja debajo, para que la identidad de la marca no cambie al cambiar de modo.
 - **Tipografía:** Bebas Neue en los títulos, con aire de cartel, y DM Sans en el texto, por legibilidad.
-- **Composición:** rejilla de tarjetas que pasa de 1 columna en móvil a 2, 3 y 4 en pantallas más anchas.
+- **Composición:** rejilla de tarjetas que pasa de 1 columna en móvil a 2, 3 y 4 en pantallas más anchas. En recomendaciones caben las 5 en una fila en pantallas grandes.
 - **Detalles:** la puntuación y el botón de favorito van sobre la portada, y las tarjetas se elevan al pasar el ratón.
 
 ## Uso de inteligencia artificial
@@ -137,5 +155,9 @@ Si no hay favoritas, la página lo dice y enlaza al catálogo.
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON. También me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos. Le pregunté cómo hacer que las series de recomendaciones salieran al azar cada vez |
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo |
+| `js/app.js` | Claude Code añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries` |
+| `js/app.js` | Claude Code hizo la parte de guardar los favoritos en `localStorage` con JSON |
+| `js/app.js` | Claude Code me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos |
+| `js/app.js` | Le pregunté a Claude Code cómo hacer que las series de recomendaciones salieran al azar cada vez, y me explicó cómo usar `Math.random()` dentro de `sort` |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |
