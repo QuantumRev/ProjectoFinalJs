@@ -88,5 +88,5 @@ El clic en el corazón de una tarjeta no abre la modal: el listener comprueba si
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo |
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el objeto `comparadores` (las funciones para ordenar por nombre, puntuación y estreno) y explicó cómo usarlo en `ordenarSeries`. Además hizo la parte de guardar los favoritos en `localStorage` con JSON |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |
