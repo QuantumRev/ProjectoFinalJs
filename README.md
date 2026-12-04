@@ -1,6 +1,6 @@
 # NotFlix
 
-Aplicación web para explorar series, buscarlas, filtrarlas, ordenarlas y guardar favoritas. Los datos vendrán de la [API de TVMaze](https://api.tvmaze.com/shows?page=0).
+Aplicación web para explorar series, buscarlas, filtrarlas, ordenarlas y guardar favoritas. Los datos vienen de la [API de TVMaze](https://api.tvmaze.com/shows?page=0).
 
 ## Cómo abrirlo
 
@@ -11,9 +11,9 @@ Abre `index.html` en el navegador (o con Live Server). Hace falta internet para 
 | Archivo | Contenido |
 |---|---|
 | `index.html` | Catálogo y ventana modal de detalle |
-| `favoritos.html` | Series favoritas, total y puntuación media |
+| `favoritos.html` | Series favoritas y total guardado |
 | `css/styles.css` | Paleta, tipografías y estilos propios |
-| `js/app.js` | Carga de la API y pintado de las tarjetas |
+| `js/app.js` | Carga de la API, estado, búsqueda, filtros, favoritos y pintado de las tarjetas |
 
 ## Cómo se conecta la API
 
@@ -24,7 +24,7 @@ El código está en `js/app.js`, enlazado al final del `<body>` de `index.html`,
 3. **Comprobación:** `fetch` no falla con un 404 o un 500, así que se revisa `respuesta.ok` y, si es `false`, se lanza un error.
 4. **Datos:** `respuesta.json()` convierte la respuesta en un array de objetos, que se guarda en `series`.
 5. **Errores:** `catch` muestra el mensaje al usuario y `finally` oculta el indicador, vaya bien o mal.
-6. **Pintado:** `pintarSeries` usa `map` para crear el HTML de cada tarjeta y `join("")` para unirlo en un solo texto sin comas, que se asigna a `innerHTML`. Cada tarjeta guarda su `id` en `data-id`.
+6. **Pintado:** `pintarSeries` lee el estado (búsqueda, género y orden), usa `map` para crear el HTML de cada tarjeta y `join("")` para unirlo en un solo texto sin comas, que se asigna a `innerHTML`. Cada tarjeta guarda su `id` en `data-id`.
 
 ```js
 const respuesta = await fetch(URL_API);
@@ -32,10 +32,34 @@ if (!respuesta.ok) {
   throw new Error(`Error HTTP ${respuesta.status}`);
 }
 series = await respuesta.json();
-pintarSeries(series);
+pintarSeries();
 ```
 
 Para probar el mensaje de error, cambia `URL_API` por una dirección que no exista y recarga.
+
+## Buscar, filtrar y ordenar
+
+`pintarSeries` encadena tres pasos sobre el array `series`, sin modificarlo nunca:
+
+```js
+ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)))
+```
+
+1. **Género:** `filtrarPorGenero` deja solo las series cuyo array `genres` incluye el género activo.
+2. **Nombre:** `filtrarPorNombre` deja las series cuyo nombre, en minúsculas, contiene el texto del buscador. Así "dome" encuentra "Under the Dome".
+3. **Orden:** `ordenarSeries` ordena una copia hecha con spread según la opción del desplegable.
+
+## Eventos usados
+
+| Evento | Dónde | Para qué |
+|---|---|---|
+| `click` | Lista de tarjetas (delegación), botones de género y botón de la modal | Abrir la modal, marcar favoritas y elegir género |
+| `keydown` (teclado) | Lista de tarjetas | Abrir la modal con Enter cuando la tarjeta tiene el foco |
+| `change` | Desplegable `#orden` | Cambiar el orden de las series |
+| `input` | Buscador `#buscador` | Filtrar por nombre mientras se escribe |
+| `submit` | Formulario `#controles` | Evitar con `preventDefault()` que Enter recargue la página |
+
+El clic en el corazón de una tarjeta no abre la modal: el listener comprueba si el clic vino de `.btn-favorito` y sale con `return` antes de llamar a `abrirModal`.
 
 ## Métodos de array usados
 
@@ -43,8 +67,8 @@ Para probar el mensaje de error, cambia `URL_API` por una dirección que no exis
 |---|---|---|
 | `map` | Convertir cada serie en su tarjeta y cada género en su etiqueta | Inmutable |
 | `join` | Unir esos textos en uno solo | Inmutable |
-| `filter` | Obtener las series del género seleccionado y quitar una serie de favoritas | Inmutable |
-| `includes` | Comprobar si una serie tiene el género seleccionado | Inmutable |
+| `filter` | Obtener las series del género seleccionado, las que coinciden con la búsqueda y quitar una serie de favoritas | Inmutable |
+| `includes` | Comprobar si una serie tiene el género seleccionado (en el buscador se usa el `includes` de texto, no el de array) | Inmutable |
 | `sort` | Ordenar por nombre, puntuación o estreno, sobre una copia hecha con spread | **Mutable** |
 | `some` | Saber si una serie ya es favorita | Inmutable |
 | `find` | Buscar por su `id` la serie pulsada, para la modal y los favoritos | Inmutable |
@@ -64,5 +88,5 @@ Para probar el mensaje de error, cambia `URL_API` por una dirección que no exis
 | Dónde | Para qué |
 |---|---|
 | `index.html`, `favoritos.html`, `css/styles.css` | Claude Code generó el layout inicial Y el diseño |
-| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo
+| `js/app.js` | Claude Code explicó cómo conectar la API y dio el código de ejemplo. También añadió el buscador (eventos `input` y `submit`) |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |

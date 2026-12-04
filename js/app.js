@@ -6,6 +6,7 @@ let series = [];
 let favoritas = JSON.parse(localStorage.getItem(CLAVE)) ?? [];
 let generoActivo = "";
 let ordenActivo = "nombre";
+let textoBusqueda = "";
 
 // ===== Elementos: app.js se usa en las dos páginas =====
 const listaFavoritas = document.querySelector("#lista-favoritas");
@@ -38,6 +39,13 @@ const cargarSeries = async () => {
 // Decisión: filter, porque devuelve un array nuevo y no modifica los datos de la API
 const filtrarPorGenero = (listado) =>
   generoActivo === "" ? listado : listado.filter(({ genres }) => genres.includes(generoActivo));
+
+// Decisión: filter con el texto en minúsculas, para que "dome" encuentre "Under the Dome"
+// (y no find, porque puede haber varias series que coincidan)
+const filtrarPorNombre = (listado) =>
+  textoBusqueda === ""
+    ? listado
+    : listado.filter(({ name }) => name.toLowerCase().includes(textoBusqueda));
 
 // Decisión: un objeto con funciones comparadoras, guardo cada tipo de orden en una
 // propiedad y luego lo uso en ordenarSeries según el ordenActivo
@@ -117,7 +125,7 @@ const marcarFavoritas = () => {
 // Decisión: una sola función vuelve a pintar todo a partir del estado cada vez que cambia
 // (y no retocar tarjeta por tarjeta, porque es fácil que pantalla y datos no coincidan)
 function pintarSeries() {
-  const listado = esPaginaFavoritos ? favoritas : ordenarSeries(filtrarPorGenero(series));
+  const listado = esPaginaFavoritos ? favoritas : ordenarSeries(filtrarPorNombre(filtrarPorGenero(series)));
   lista.innerHTML = listado.map(crearTarjeta).join("");
   marcarFavoritas(); // las tarjetas son nuevas: hay que marcar los corazones
 
@@ -200,6 +208,19 @@ generos?.addEventListener("click", (e) => {
 document.querySelector("#orden")?.addEventListener("change", (e) => {
   ordenActivo = e.target.value;
   pintarSeries();
+});
+
+// Decisión: input, porque se dispara con cada letra y la lista se filtra mientras escribes
+// (y no change, que solo se dispara al salir del campo)
+document.querySelector("#buscador")?.addEventListener("input", (e) => {
+  textoBusqueda = e.target.value.trim().toLowerCase();
+  pintarSeries();
+});
+
+// Decisión: submit con preventDefault, porque al pulsar Enter el formulario recargaría
+// la página y se perdería el estado (y no quitar el <form>, porque agrupa los controles)
+document.querySelector("#controles")?.addEventListener("submit", (e) => {
+  e.preventDefault();
 });
 
 // ===== Arranque: favoritos no necesita la API, los datos están en localStorage =====
