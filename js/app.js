@@ -4,8 +4,7 @@ const CLAVE_PREFERENCIAS = "notflix-preferencias";
 
 // ===== Leer lo guardado en localStorage =====
 // Decisión: una función con try/catch para leer cualquier JSON guardado, porque si el texto
-// está roto JSON.parse lanza un error y la app no arrancaría (y no JSON.parse suelto,
-// porque no se protege de eso). La uso para las favoritas y para las preferencias.
+// está roto JSON.parse lanza un error y la app no arrancaría. La uso para las favoritas y para las preferencias.
 const leerGuardado = (clave, valorPorDefecto) => {
   try {
     return JSON.parse(localStorage.getItem(clave)) ?? valorPorDefecto;
@@ -15,9 +14,9 @@ const leerGuardado = (clave, valorPorDefecto) => {
 };
 
 // Decisión: las preferencias en su propia clave, separadas de las favoritas, porque son
-// ajustes de la app y no series (y no en la misma clave, porque mezclaría datos distintos)
+// ajustes de la app y no series.
 // Decisión: spread de los valores por defecto primero y luego los guardados, para que si
-// falta alguna preferencia (por ejemplo la primera vez) se use la de por defecto
+// falta alguna preferencia se use la de por defecto
 const PREFERENCIAS_INICIALES = { modoOscuro: true, genero: "", orden: "nombre" };
 const preferencias = { ...PREFERENCIAS_INICIALES, ...leerGuardado(CLAVE_PREFERENCIAS, {}) };
 
@@ -31,8 +30,7 @@ let modoOscuro = preferencias.modoOscuro;
 let textoBusqueda = "";
 
 // Decisión: guardar un objeto creado a partir del estado, porque así el JSON siempre
-// coincide con lo que se ve en pantalla (las propiedades abreviadas, { modoOscuro },
-// equivalen a { modoOscuro: modoOscuro })
+// coincide con lo que se ve en pantalla.
 const guardarPreferencias = () => {
   const nuevas = { modoOscuro, genero: generoActivo, orden: ordenActivo };
   localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(nuevas));
@@ -48,7 +46,7 @@ const lista = listaFavoritas ?? listaRecomendaciones ?? document.querySelector("
 
 // ===== Datos de la API =====
 // Decisión: async/await con try/catch, porque se lee de arriba abajo y junta los errores
-// en un solo sitio (y no .then(), porque encadenado me cuesta más seguirlo)
+// en un solo sitio.
 const cargarSeries = async () => {
   const cargando = document.querySelector("#cargando");
   const error = document.querySelector("#error");
@@ -78,8 +76,7 @@ const cargarSeries = async () => {
 const filtrarPorGenero = (listado) =>
   generoActivo === "" ? listado : listado.filter(({ genres }) => genres.includes(generoActivo));
 
-// Decisión: filter con el texto en minúsculas, para que "dome" encuentre "Under the Dome"
-// (y no find, porque puede haber varias series que coincidan)
+// Decisión: filter con el texto en minúsculas, para que se encuentre independientemente de mayúsculas o minúsculas (y no un bucle con indexOf, que es más largo)
 const filtrarPorNombre = (listado) =>
   textoBusqueda === ""
     ? listado
@@ -103,9 +100,9 @@ function ordenarSeries(listado) {
 // Decisión: some, porque solo necesito un true o false
 const esFavorita = (id) => favoritas.some((serie) => serie.id === id);
 
-// Decisión: spread y filter, porque crean un array nuevo (y no push/splice, que modifican)
+// Decisión: spread y filter, porque crean un array nuevo y no modifican el original.
 // Decisión: localStorage con JSON, porque se conserva al recargar y solo guarda texto
-// (y no sessionStorage, porque se borra al cerrar la pestaña)
+// y no sessionStorage, porque se borra al cerrar la pestaña
 const alternarFavorita = (nueva) => {
   favoritas = esFavorita(nueva.id)
     ? favoritas.filter((serie) => serie.id !== nueva.id)
@@ -113,13 +110,12 @@ const alternarFavorita = (nueva) => {
   localStorage.setItem(CLAVE, JSON.stringify(favoritas));
 };
 
-// Decisión: find, porque solo quiero la primera serie con ese id (y no filter, que da un array)
+// Decisión: find, porque solo quiero la primera serie con ese id.
 // En favoritos.html "series" está vacío, por eso se unen los dos arrays con spread
 const buscarSerie = (id) => [...series, ...favoritas].find((serie) => serie.id === id);
 
 // ===== Recomendaciones =====
-// Decisión: reduce, porque convierte un array (todos los géneros de mis favoritas) en un
-// solo valor: un objeto que cuenta cuántas veces aparece cada género, por ejemplo
+// Decisión: reduce, porque convierte un array en un solo valor: un objeto que cuenta cuántas veces aparece cada género, por ejemplo
 // { Drama: 3, Thriller: 2 } (y no forEach, porque necesitaría una variable de fuera)
 const contarGenerosFavoritos = () =>
   favoritas
@@ -155,11 +151,11 @@ const resumirGenerosFavoritos = () =>
     .join(", ");
 
 // ===== Pintar =====
-// Decisión: template literals, porque puedo escribir el HTML en varias líneas y meter
-// los datos con ${} (y no concatenar con +, porque se vuelve ilegible)
+// Decisión: usando templates, porque puedo escribir el HTML en varias líneas y meter
+// los datos con javascript
 // Decisión: desestructuro la serie en el parámetro, para usar name en vez de serie.name
 // Decisión: map, porque devuelve un array nuevo con el HTML de cada elemento
-// (y no forEach, porque no devuelve nada)
+// y no forEach, porque no devuelve nada
 const crearTarjeta = ({ id, name, genres, rating, image, premiered }) => `
     <div class="col">
       <article class="card tarjeta-serie h-100" data-id="${id}" tabindex="0">
@@ -185,14 +181,13 @@ const crearTarjeta = ({ id, name, genres, rating, image, premiered }) => `
   `;
 
 // ===== Géneros: se sacan de las series, no están escritos en el HTML =====
-// Decisión: flatMap, porque cada serie tiene un array de géneros y necesito todos en un
-// solo array (y no map, que daría un array de arrays)
-// Decisión: Set, porque elimina los repetidos solo (y no filter + indexOf, que es más largo).
+// Decisión: flatMap, porque cada serie tiene un array de géneros y necesito todos en un solo array.
+// Decisión: Set, porque elimina los repetidos solo.
 // El spread lo vuelve a convertir en array y sort lo ordena: sort modifica, pero ese array
 // es nuevo, así que los datos de la API no se tocan
 const obtenerGeneros = () => [...new Set(series.flatMap(({ genres }) => genres))].sort();
 
-// Mismo sistema que las tarjetas: map + template literal + join. "" es el botón "Todos".
+// Mismo sistema que las tarjetas: map + template literal + join.
 // La clase active sale del estado, así el género guardado en preferencias ya aparece marcado
 const pintarGeneros = () => {
   if (generos === null) return; // solo el catálogo tiene botones de género
@@ -204,7 +199,6 @@ const pintarGeneros = () => {
 };
 
 // Decisión: classList.toggle, porque pone o quita una clase según sea true o false
-// (y no className, porque borraría las demás clases)
 const marcarFavoritas = () => {
   lista.querySelectorAll(".tarjeta-serie").forEach((tarjeta) => {
     const activa = esFavorita(Number(tarjeta.dataset.id));
@@ -217,7 +211,6 @@ const marcarFavoritas = () => {
 };
 
 // Decisión: una sola función vuelve a pintar todo a partir del estado cada vez que cambia
-// (y no retocar tarjeta por tarjeta, porque es fácil que pantalla y datos no coincidan)
 // Qué series se ven depende de la página
 const obtenerListado = () => {
   if (esPaginaFavoritos) return favoritas;
@@ -294,7 +287,6 @@ lista.addEventListener("click", (e) => {
 });
 
 // Decisión: keydown, para abrir la tarjeta con Enter usando solo el teclado
-// (y no keypress, porque está obsoleto)
 lista.addEventListener("keydown", (e) => {
   // solo si el foco está en la tarjeta, no en su botón de favorito
   if (e.key === "Enter" && e.target.classList.contains("tarjeta-serie")) {
@@ -314,9 +306,7 @@ const marcarControles = () => {
   if (selectorOrden) selectorOrden.value = ordenActivo;
 };
 
-// Decisión: un solo listener en el contenedor (delegación), para no hacer 20+ listeners y
-// porque los botones se crean después, cuando llega la API: un listener puesto en cada
-// botón al cargar la página no los encontraría
+// Decisión: un solo listener en el contenedor, para no hacer 20+ listeners y
 generos?.addEventListener("click", (e) => {
   const boton = e.target.closest("button");
   if (boton === null) return;
@@ -335,8 +325,7 @@ selectorOrden?.addEventListener("change", (e) => {
 
 // ===== Modo oscuro / claro =====
 // Decisión: cambiar data-bs-theme en <html>, porque Bootstrap y mis variables de color ya
-// dependen de ese atributo (y no añadir una clase a cada elemento, porque habría que
-// tocarlos todos uno por uno)
+// dependen de ese atributo
 const botonTema = document.querySelector("#btn-tema");
 
 const aplicarTema = () => {
@@ -354,14 +343,14 @@ botonTema.addEventListener("click", () => {
 });
 
 // Decisión: input, porque se dispara con cada letra y la lista se filtra mientras escribes
-// (y no change, que solo se dispara al salir del campo)
+// y no change, que solo se dispara al salir del campo
 document.querySelector("#buscador")?.addEventListener("input", (e) => {
   textoBusqueda = e.target.value.trim().toLowerCase();
   pintarSeries();
 });
 
 // Decisión: submit con preventDefault, porque al pulsar Enter el formulario recargaría
-// la página y se perdería el estado (y no quitar el <form>, porque agrupa los controles)
+// la página y se perdería el estado y no quitar el <form>, porque agrupa los controles
 document.querySelector("#controles")?.addEventListener("submit", (e) => {
   e.preventDefault();
 });

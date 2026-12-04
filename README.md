@@ -160,4 +160,5 @@ Si no hay favoritas, la página lo dice y enlaza al catálogo.
 | `js/app.js` | Claude Code hizo la parte de guardar los favoritos en `localStorage` con JSON |
 | `js/app.js` | Claude Code me explicó cómo usar `flatMap` y lo implementó para generar los botones de género a partir de los datos |
 | `js/app.js` | Le pregunté a Claude Code cómo hacer que las series de recomendaciones salieran al azar cada vez, y me explicó cómo usar `Math.random()` dentro de `sort` |
+| `js/app.js` | Usé Claude Code para organizar algunos comentarios y separar el código en bloques mediante comentarios |
 | `README.md` | Claude Code generó el documento, incluida la explicación de la API |
